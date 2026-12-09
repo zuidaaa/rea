@@ -22,7 +22,7 @@ export interface OffsetDateTimeInstant {
 export const offsetDateTimeSchema = z
   .string()
   .regex(
-    /^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|(?:[+\x2d](?:[01]\d|2[0-3]):[0-5]\d)))$/u,
+    /^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|(?:[+\x2d](?:[01]\d|2[0-3]):[0-5]\d)))$/u,
     "Use an ISO-8601 date-time with an explicit UTC offset",
   );
 
@@ -77,7 +77,10 @@ export const readRecordedDateTime = (
         ? zone
         : `${zone.slice(0, 3)}:${zone.slice(3)}`;
   const normalized = offsetDateTimeSchema.safeParse(
-    `${date}T${time}${seconds === undefined ? "" : `:${seconds}`}${fraction === "" ? "" : `.${fraction}`}${offset}`,
+    // Recorded spellings may omit seconds; the schema (like zod 4.6+) requires
+    // them, so normalize to `:00`. The instant is unchanged and
+    // `secondsPresent` still reports the source spelling.
+    `${date}T${time}:${seconds ?? "00"}${fraction === "" ? "" : `.${fraction}`}${offset}`,
   );
   if (!normalized.success) return undefined;
   return {
